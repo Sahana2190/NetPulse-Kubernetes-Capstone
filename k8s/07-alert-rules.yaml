@@ -1,0 +1,27 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: netpulse-alerts
+  namespace: monitoring
+  labels:
+    release: netpulse-mon
+spec:
+  groups:
+    - name: netpulse.rules
+      rules:
+        - alert: NetPulseBackendDown
+          expr: up{namespace="netpulse", job="netpulse-backend"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: NetPulse backend target is down
+            description: Prometheus cannot scrape /metrics from {{ $labels.pod }}.
+        - alert: NetPulseHigh5xxErrorRate
+          expr: sum(rate(http_requests_total{namespace="netpulse", status="5xx"}[2m])) > 0.1
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: High HTTP 5xx error rate on NetPulse API
+            description: NetPulse backend is returning 5xx responses above 0.1 req/s.
