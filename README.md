@@ -10,6 +10,8 @@ NetPulse is a Cisco-focused network monitoring starter platform with a FastAPI s
 - Run API, poller, frontend, and database as separate containers.
 - Deploy the same services with Kubernetes manifests.
 
+For detailed setup, API, operations, security, and troubleshooting guidance, see [NetPulse Documentation](docs/README.md).
+
 ## System Flowchart
 
 ```mermaid
