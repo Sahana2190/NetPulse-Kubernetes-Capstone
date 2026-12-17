@@ -7,10 +7,12 @@ from sqlalchemy.orm import Session
 from app.database import Base, engine, get_session
 from app.models import Device, Metric, utc_now
 from app.schemas import DeviceCreate, DeviceRead, DeviceStatusUpdate, MetricCreate, MetricRead
+from prometheus_fastapi_instrumentator import Instrumentator
 
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="NetPulse API", version="1.0.0", description="Cisco network monitoring API")
+Instrumentator().instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
 
 
 def database_health(session: Session) -> dict:
@@ -100,3 +102,8 @@ def summary(session: Session = Depends(get_session)):
     online = session.query(func.count(Device.id)).filter(Device.status == "online").scalar() or 0
     metric_count = session.query(func.count(Metric.id)).scalar() or 0
     return {"devices_total": total, "devices_online": online, "metrics_total": metric_count}
+
+
+@app.get("/simulate-error")
+def simulate_error():
+    raise HTTPException(status_code=500, detail="Simulated backend fault for observability testing")

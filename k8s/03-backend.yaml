@@ -18,7 +18,8 @@ spec:
           image: netpulse-backend:v1
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 8000
+            - name: http
+              containerPort: 8000
           envFrom:
             - configMapRef:
                 name: netpulse-config
@@ -42,9 +43,12 @@ kind: Service
 metadata:
   name: netpulse-backend
   namespace: netpulse
+  labels:
+    app: netpulse-backend
 spec:
   selector:
     app: netpulse-backend
   ports:
-    - port: 8000
+    - name: http
+      port: 8000
       targetPort: 8000

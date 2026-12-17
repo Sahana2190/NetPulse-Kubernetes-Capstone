@@ -74,11 +74,69 @@ minikube image load netpulse-backend:v1
 minikube image load netpulse-frontend:v1
 minikube image load netpulse-poller:v1
 
-kubectl apply -f k8s/
+kubectl apply -f k8s/00-namespace.yaml
+kubectl apply -f k8s/01-config-secret.yaml
+kubectl apply -f k8s/02-postgres.yaml
+kubectl apply -f k8s/03-backend.yaml
+kubectl apply -f k8s/04-frontend.yaml
+kubectl apply -f k8s/05-poller.yaml
 minikube service netpulse-frontend -n netpulse
 ```
 
 Create or replace `netpulse-secret` with real database and SNMPv3 credentials before deployment; do not commit real values. The checked-in Secret manifest contains placeholders only.
+
+## Prometheus and Grafana Observability
+
+The API exposes request counters and latency histograms at `/metrics`. `/simulate-error` returns HTTP 500 for a local alert drill. Build images with host Docker and load them into Minikube's containerd store with `minikube image load` before applying the application manifests above.
+
+Install kube-prometheus-stack after the application is running. Set a lab-only Grafana password in your shell; do not store it in this repository:
+
+```bash
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
+export GRAFANA_ADMIN_PASSWORD='replace-with-a-unique-lab-password'
+helm upgrade --install netpulse-mon prometheus-community/kube-prometheus-stack \
+    --namespace monitoring \
+    --values monitoring-values.yaml \
+    --set-string grafana.adminPassword="$GRAFANA_ADMIN_PASSWORD"
+kubectl -n monitoring get pods
+```
+
+Apply the custom resources after the Prometheus Operator CRDs are installed:
+
+```bash
+kubectl apply -f k8s/06-servicemonitor.yaml
+kubectl apply -f k8s/07-alert-rules.yaml
+```
+
+Forward the backend, Prometheus, and Grafana in separate terminals:
+
+```bash
+kubectl -n netpulse port-forward svc/netpulse-backend 8000:8000
+kubectl -n monitoring port-forward svc/netpulse-mon-kube-promethe-prometheus 9090:9090
+kubectl -n monitoring port-forward svc/netpulse-mon-grafana 3000:80
+```
+
+Open <http://localhost:9090> and check **Status → Targets** for `netpulse-backend`. Sign in to <http://localhost:3000> as `admin` with `$GRAFANA_ADMIN_PASSWORD`. Import the included dashboard:
+
+```bash
+curl --fail-with-body --user "admin:${GRAFANA_ADMIN_PASSWORD}" \
+    --header 'Content-Type: application/json' \
+    --data-binary @monitoring/netpulse-dashboard.json \
+    http://localhost:3000/api/dashboards/db
+```
+
+The dashboard panels cover request rate, p95 latency, target health, 5xx rate, and pod restarts. The instrumentator groups status labels as `2xx`, `4xx`, and `5xx`.
+
+Generate traffic and test the 5xx alert:
+
+```bash
+for i in $(seq 1 100); do curl -s http://localhost:8000/api/health >/dev/null; done
+for i in $(seq 1 20); do curl -s -o /dev/null http://localhost:8000/simulate-error; done
+```
+
+The monitoring resources can be removed with `helm uninstall netpulse-mon -n monitoring` followed by `kubectl delete namespace monitoring` when the lab is finished.
 
 ## License
 
