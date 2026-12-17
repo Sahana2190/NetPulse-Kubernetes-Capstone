@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: netpulse-backend
+  namespace: netpulse
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: netpulse-backend
+  template:
+    metadata:
+      labels:
+        app: netpulse-backend
+    spec:
+      containers:
+        - name: backend
+          image: netpulse-backend:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: netpulse-config
+            - secretRef:
+                name: netpulse-secret
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: netpulse-backend
+  namespace: netpulse
+spec:
+  selector:
+    app: netpulse-backend
+  ports:
+    - port: 8000
+      targetPort: 8000

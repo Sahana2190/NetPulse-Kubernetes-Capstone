@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: netpulse-poller
+  namespace: netpulse
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: netpulse-poller
+  template:
+    metadata:
+      labels:
+        app: netpulse-poller
+    spec:
+      containers:
+        - name: poller
+          image: netpulse-poller:v1
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: netpulse-config
+            - secretRef:
+                name: netpulse-secret

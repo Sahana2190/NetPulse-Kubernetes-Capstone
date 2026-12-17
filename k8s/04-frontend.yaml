@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: netpulse-frontend
+  namespace: netpulse
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: netpulse-frontend
+  template:
+    metadata:
+      labels:
+        app: netpulse-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: netpulse-frontend:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: netpulse-frontend
+  namespace: netpulse
+spec:
+  type: NodePort
+  selector:
+    app: netpulse-frontend
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080
