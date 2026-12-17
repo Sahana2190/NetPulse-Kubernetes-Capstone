@@ -87,6 +87,8 @@ Create or replace `netpulse-secret` with real database and SNMPv3 credentials be
 
 ## Prometheus and Grafana Observability
 
+See the [complete observability lab guide](docs/observability.md) for prerequisites, deployment order, dashboard setup, PromQL, fault drills, troubleshooting, and cleanup.
+
 The API exposes request counters and latency histograms at `/metrics`. `/simulate-error` returns HTTP 500 for a local alert drill. Build images with host Docker and load them into Minikube's containerd store with `minikube image load` before applying the application manifests above.
 
 Install kube-prometheus-stack after the application is running. Set a lab-only Grafana password in your shell; do not store it in this repository:

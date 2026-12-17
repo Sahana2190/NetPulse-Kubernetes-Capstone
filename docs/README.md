@@ -9,6 +9,7 @@ NetPulse is a Cisco-focused network monitoring platform for learning and lab use
 - [Local setup](#local-setup)
 - [Docker Compose](#docker-compose)
 - [Kubernetes with Minikube](#kubernetes-with-minikube)
+- [Prometheus and Grafana Observability](observability.md)
 - [API reference](#api-reference)
 - [SNMPv3 configuration](#snmpv3-configuration)
 - [Operations](#operations)
@@ -159,11 +160,18 @@ kubectl -n netpulse create secret generic netpulse-secret \
 Apply resources:
 
 ```bash
-kubectl apply -f k8s/
+kubectl apply -f k8s/00-namespace.yaml
+kubectl apply -f k8s/01-config-secret.yaml
+kubectl apply -f k8s/02-postgres.yaml
+kubectl apply -f k8s/03-backend.yaml
+kubectl apply -f k8s/04-frontend.yaml
+kubectl apply -f k8s/05-poller.yaml
 kubectl get pods -n netpulse -w
 kubectl get all,pvc -n netpulse
 minikube service netpulse-frontend -n netpulse
 ```
+
+Apply the monitoring resources `k8s/06-servicemonitor.yaml` and `k8s/07-alert-rules.yaml` only after installing the Prometheus Operator CRDs. See the [Prometheus and Grafana Observability guide](observability.md) for the full setup.
 
 The frontend is exposed as NodePort `30080`.
 
@@ -175,6 +183,8 @@ The frontend is exposed as NodePort `30080`.
 - `03-backend.yaml`: two backend replicas, health probes, and service
 - `04-frontend.yaml`: two frontend replicas and NodePort service
 - `05-poller.yaml`: single poller deployment
+- `06-servicemonitor.yaml`: Prometheus scrape configuration for the backend
+- `07-alert-rules.yaml`: backend availability and 5xx rate alerts
 
 ## API reference
 
