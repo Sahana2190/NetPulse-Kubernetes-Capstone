@@ -36,6 +36,8 @@ flowchart LR
     end
 ```
 
+![Isometric 3D NetPulse architecture flowchart showing application traffic, SNMPv3 polling, metrics scraping, and Grafana visualization](docs/netpulse-architecture-3d.svg)
+
 ## Run locally
 
 1. Copy `.env.example` to `.env`, set `POSTGRES_PASSWORD`, and use `FRONTEND_PORT=8080` unless that port is occupied.
